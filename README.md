@@ -1,8 +1,12 @@
-# habitable-world-ML
+# Habitable-world-ML
 
 ## Problem Statement 
 
+
 ## Scope 
+*The project aims to apply machine learning techniques to identify habitable candidates from exoplanets to support the cost of further follow-up on these candidates*</br>
+
+To discover these possible candidates, the proposed ML model will be trained on live, current data from *TESS*, and will identify and classify the candidates into **habitable** or **non-habitable** exoplanets.</br>
 
 ## Dataset 
 The ML project will be using the data provided in parthership with NASA's TESS mission. For the first iteration, it will be using: 
