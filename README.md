@@ -10,5 +10,5 @@ The ML project will be using the data provided in parthership with NASA's TESS m
 - **The Habitable Worlds Catalog (HWC)**: The dataset contains a list of 70 potentially habitable worlds from the known exoplanets. The dataset is divided into two categories: Rocky planets that might contain surface liquid water (*Conservatieve sample*), and water worlds that has a lower habitable percentage, but are still included (*Optimistic sample*) [2]
 
 ## References 
-[1] Mikulski Archive for Space Telescopes (MAST), “TESS,” Space Telescope Science Institute. [Online]. Available: [TESS Mission Data Archive](https://archive.stsci.edu/missions-and-data/tess?utm_source=chatgpt.com). [Accessed: Oct. 26, 2026].
-[2] [1] Planetary Habitability Laboratory, University of Puerto Rico at Arecibo, “The Habitable Worlds Catalog (HWC).” [Online]. Available: https://phl.upr.edu/hwc. [Accessed: Oct. 26, 2026].
+[1] Mikulski Archive for Space Telescopes (MAST), “TESS,” Space Telescope Science Institute. [Online]. Available: [TESS Mission Data Archive](https://archive.stsci.edu/missions-and-data/tess?utm_source=chatgpt.com). [Accessed: Oct. 26, 2026].</br>
+[2] Planetary Habitability Laboratory, University of Puerto Rico at Arecibo, “The Habitable Worlds Catalog (HWC).” [Online]. Available: https://phl.upr.edu/hwc. [Accessed: Oct. 26, 2026].</br>
