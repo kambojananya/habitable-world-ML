@@ -1,0 +1,4 @@
+# downloaded TOI snapshots, re-created by src/data.py
+data/
+__pycache__/
+*.pyc
