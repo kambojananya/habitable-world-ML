@@ -1,20 +1,30 @@
 
 """
 Habitable-world-ML
-Machine Learning Model Training
+Training and Comparing Three Machine Learning Models
 
-Author: Victor
+Models:
+1. Support Vector Machine (SVM)
+2. Random Forest
+3. Gradient Boosting
 
 Purpose:
-Train a Support Vector Machine (SVM) to predict
-whether NASA TESS candidates are real planets.
+Predict whether a NASA TESS candidate is a real planet.
 
-This file reuses the team's existing data.py
-and features.py without modifying them.
+The same training and validation datasets are used
+for all three models to ensure a fair comparison.
 """
 
-import numpy as np
+from pathlib import Path
+
+import pandas as pd
+
 from sklearn.svm import SVC
+from sklearn.ensemble import (
+    RandomForestClassifier,
+    GradientBoostingClassifier,
+)
+from sklearn.calibration import CalibratedClassifierCV
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.impute import SimpleImputer
@@ -24,20 +34,127 @@ from sklearn.metrics import (
     recall_score,
     f1_score,
     average_precision_score,
+    roc_auc_score,
+    confusion_matrix,
 )
 
+# Import existing project files.
 import data
 import features
 
 
+def create_models():
+    """Create the three machine learning classifiers."""
+
+    # MODEL 1: SVM
+    # StandardScaler normalizes features before SVM training.
+    # Calibration provides estimated planet probabilities.
+    svm = make_pipeline(
+        SimpleImputer(
+            strategy="median",
+            keep_empty_features=True,
+        ),
+        StandardScaler(),
+        CalibratedClassifierCV(
+            estimator=SVC(
+                kernel="rbf",
+                random_state=42,
+            ),
+            method="sigmoid",
+            cv=3,
+        ),
+    )
+
+    # MODEL 2: RANDOM FOREST
+    # Combines many decision trees to reduce prediction variance.
+    random_forest = make_pipeline(
+        SimpleImputer(
+            strategy="median",
+            keep_empty_features=True,
+        ),
+        RandomForestClassifier(
+            n_estimators=200,
+            max_depth=10,
+            min_samples_leaf=5,
+            random_state=42,
+            n_jobs=-1,
+        ),
+    )
+
+    # MODEL 3: GRADIENT BOOSTING
+    # Builds decision trees sequentially to improve predictions.
+    gradient_boosting = make_pipeline(
+        SimpleImputer(
+            strategy="median",
+            keep_empty_features=True,
+        ),
+        GradientBoostingClassifier(
+            n_estimators=150,
+            learning_rate=0.05,
+            max_depth=3,
+            random_state=42,
+        ),
+    )
+
+    return {
+        "SVM": svm,
+        "Random Forest": random_forest,
+        "Gradient Boosting": gradient_boosting,
+    }
+
+
+def evaluate_model(name, model, X_val, y_val):
+    """Calculate classification metrics on validation data."""
+
+    # Predict which candidates are real planets.
+    predictions = model.predict(X_val)
+
+    # Probability that a candidate belongs to class 1 (planet).
+    probabilities = model.predict_proba(X_val)[:, 1]
+
+    # Confusion matrix:
+    # TN = correctly rejected false positives
+    # FP = false positives predicted as planets
+    # FN = real planets missed
+    # TP = correctly identified planets
+    tn, fp, fn, tp = confusion_matrix(
+        y_val, predictions, labels=[0, 1]
+    ).ravel()
+
+    results = {
+        "Model": name,
+        "Accuracy": accuracy_score(y_val, predictions),
+        "Precision": precision_score(
+            y_val, predictions, zero_division=0
+        ),
+        "Recall": recall_score(
+            y_val, predictions, zero_division=0
+        ),
+        "F1": f1_score(
+            y_val, predictions, zero_division=0
+        ),
+        "PR-AUC": average_precision_score(
+            y_val, probabilities
+        ),
+        "ROC-AUC": roc_auc_score(
+            y_val, probabilities
+        ),
+        "TN": tn,
+        "FP": fp,
+        "FN": fn,
+        "TP": tp,
+    }
+
+    return results
+
+
 def main():
+    print("\nLoading NASA TESS dataset...")
 
-    # STEP 1: Load the NASA TESS dataset.
-    print("Loading NASA TESS dataset...")
-
+    # STEP 1: Download or load the cached NASA dataset.
     df = data.fetch_toi()
 
-    # STEP 2: Split the dataset using the team's existing rules.
+    # STEP 2: Use the team's chronological data split.
     parts = data.split_toi(df)
 
     train = parts["train"]
@@ -46,59 +163,51 @@ def main():
     print(f"Training samples: {len(train)}")
     print(f"Validation samples: {len(val)}")
 
-    # STEP 3: Select the 11 input features.
-    # tfopwg_disp is excluded to prevent label leakage.
+    # STEP 3: Select the same eleven features for each model.
+    # The disposition label must never be an input.
+    assert features.LABEL not in features.FEATURES
+
     X_train = features.get_X(train)
     X_val = features.get_X(val)
 
-    # 1 means planet, 0 means false positive.
     y_train = train["is_planet"]
     y_val = val["is_planet"]
 
-    # STEP 4: Build the SVM preprocessing pipeline.
-    # Missing values are filled using training medians.
-    # Scaling puts features on comparable numerical scales.
-    svm_model = make_pipeline(
-        SimpleImputer(
-            strategy="median",
-            keep_empty_features=True
-        ),
-        StandardScaler(),
-        SVC(
-            kernel="rbf",
-            probability=True,
-            random_state=42
+    # STEP 4: Train and compare all three models.
+    results = []
+
+    for name, model in create_models().items():
+        print(f"\nTraining {name}...")
+
+        model.fit(X_train, y_train)
+
+        scores = evaluate_model(
+            name, model, X_val, y_val
         )
-    )
 
-    # STEP 5: Train SVM.
-    print("\nTraining SVM...")
+        results.append(scores)
 
-    svm_model.fit(X_train, y_train)
+        print(f"Accuracy:  {scores['Accuracy']:.4f}")
+        print(f"Precision: {scores['Precision']:.4f}")
+        print(f"Recall:    {scores['Recall']:.4f}")
+        print(f"F1 Score:  {scores['F1']:.4f}")
+        print(f"PR-AUC:    {scores['PR-AUC']:.4f}")
+        print(f"ROC-AUC:   {scores['ROC-AUC']:.4f}")
 
-    # STEP 6: Predict on unseen validation data.
-    predictions = svm_model.predict(X_val)
+    # STEP 5: Display the model comparison table.
+    comparison = pd.DataFrame(results)
 
-    # Probability that each candidate is a real planet.
-    probabilities = svm_model.predict_proba(X_val)[:, 1]
+    print("\n========== MODEL COMPARISON ==========")
+    print(comparison.round(4).to_string(index=False))
 
-    # STEP 7: Evaluate model performance.
-    print("\nSVM MODEL RESULTS")
+    # STEP 6: Save the model comparison to a CSV.
+    output_dir = Path("outputs")
+    output_dir.mkdir(exist_ok=True)
 
-    print("Accuracy:",
-          accuracy_score(y_val, predictions))
+    output_file = output_dir / "model_comparison.csv"
+    comparison.to_csv(output_file, index=False)
 
-    print("Precision:",
-          precision_score(y_val, predictions, zero_division=0))
-
-    print("Recall:",
-          recall_score(y_val, predictions, zero_division=0))
-
-    print("F1 Score:",
-          f1_score(y_val, predictions, zero_division=0))
-
-    print("PR-AUC:",
-          average_precision_score(y_val, probabilities))
+    print(f"\nResults saved to: {output_file}")
 
 
 if __name__ == "__main__":
