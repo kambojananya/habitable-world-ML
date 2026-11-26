@@ -134,6 +134,10 @@ def split_toi(df, cutoff, val_start):
     }
 
 def parse_args(argv=None):
+    """
+    Documentation for the script
+    
+    """
     
     p = argparse.ArgumentParser(description=__doc__, 
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
