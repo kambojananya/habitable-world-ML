@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 """Naive baseline: end-to-end run of the pipeline.
 
 The baseline is deliberately dumb so every later model has a floor to beat:
@@ -16,8 +17,22 @@ import numpy as np
 from sklearn.dummy import DummyClassifier
 from sklearn.metrics import average_precision_score, f1_score, precision_score, recall_score
 
-import data
-import features
+import pandas as pd 
+
+# To handle operating system dependent functionality
+import os 
+
+# To interact with the interpreter
+import sys
+
+# Pandas for data analysis and manipulation 
+import pandas as pd 
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
+
+
+import prepare_toi as data
+import get_features as features
 
 
 def report(name, y_true, y_pred, y_score):
@@ -32,17 +47,22 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--refresh", action="store_true", help="re-download the TOI table")
     parser.add_argument("--top", type=int, default=20, help="shortlist length")
+    parser.add_argument("--cutoff", default=data.DEFAULT_CUTOFF)
+    parser.add_argument("--val-start", default=data.DEFAULT_VAL_START)
     args = parser.parse_args()
 
+    cutoff = pd.Timestamp(args.cutoff)
+    val_start = pd.Timestamp(args.val_start)
+
     df = data.fetch_toi(refresh=args.refresh)
-    parts = data.split_toi(df)
+    parts = data.split_toi(df, cutoff, val_start)
     train, val = parts["train"], parts["val"]
     unresolved, post = parts["unresolved"], parts["post_cutoff"]
 
     # --- sanity checks on the rules from the handout ---
-    assert train["toi_created"].max() < data.CUTOFF
-    assert val["toi_created"].max() < data.CUTOFF
-    assert unresolved["toi_created"].max() < data.CUTOFF
+    assert train["toi_created"].max() < cutoff
+    assert val["toi_created"].max() < cutoff
+    assert unresolved["toi_created"].max()  < cutoff
     assert features.LABEL not in features.FEATURES
 
     print(f"total rows           {len(df)}")
