@@ -30,9 +30,23 @@ from sklearn.metrics import (
     roc_auc_score,
 )
 
-import data
-import features
-from predictors.predictor_one.train_models import create_models
+import sys
+
+# Import existing project files. (Files inside the scripts folder)
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+
+from prepare_toi import (
+    DEFAULT_CUTOFF,
+    DEFAULT_VAL_START,
+    fetch_toi,
+    split_toi,
+)
+
+from get_features import FEATURES, LABEL, get_X
+from train_models import create_models
+
+CUTOFF = pd.Timestamp(DEFAULT_CUTOFF)
+VAL_START = pd.Timestamp(DEFAULT_VAL_START)
 
 
 def get_probabilities(models, X):
@@ -53,8 +67,8 @@ def main():
 
     print("\nLoading NASA TESS data...")
 
-    df = data.fetch_toi()
-    parts = data.split_toi(df)
+    df = fetch_toi()
+    parts = split_toi(df, CUTOFF, VAL_START)
 
     # Sort historical training records chronologically.
     train = parts["train"].sort_values(
@@ -64,14 +78,14 @@ def main():
     val = parts["val"].copy()
 
     # Never train using the future holdout dataset.
-    assert (train["toi_created"] < data.CUTOFF).all()
-    assert (val["toi_created"] < data.CUTOFF).all()
-    assert features.LABEL not in features.FEATURES
+    assert (train["toi_created"] < CUTOFF).all()
+    assert (val["toi_created"] < CUTOFF).all()
+    assert LABEL not in FEATURES
 
-    X_train = features.get_X(train)
+    X_train = get_X(train)
     y_train = train["is_planet"].to_numpy()
 
-    X_val = features.get_X(val)
+    X_val = get_X(val)
     y_val = val["is_planet"].to_numpy()
 
     print(f"Training: {len(train)}")
@@ -187,7 +201,7 @@ def main():
             print(f"{metric}: {value:.4f}")
 
     # STEP 7: Save stacking evaluation results.
-    output_dir = Path("outputs")
+    output_dir = Path(__file__).resolve().parents[2] / "outputs"
     output_dir.mkdir(exist_ok=True)
 
     pd.DataFrame([results]).to_csv(

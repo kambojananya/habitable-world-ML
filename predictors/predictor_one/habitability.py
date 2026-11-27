@@ -25,8 +25,22 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.impute import SimpleImputer
 from sklearn.pipeline import make_pipeline
 
-import data
-import features
+import sys
+
+# Import existing project files. (Files inside the scripts folder)
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+
+from prepare_toi import (
+    DEFAULT_CUTOFF,
+    DEFAULT_VAL_START,
+    fetch_toi,
+    split_toi,
+)
+
+from get_features import FEATURES, LABEL, get_X
+
+CUTOFF = pd.Timestamp(DEFAULT_CUTOFF)
+VAL_START = pd.Timestamp(DEFAULT_VAL_START)
 
 
 def habitability_score(df):
@@ -87,19 +101,19 @@ def main():
     # STEP 1: Load NASA data.
     print("\nLoading NASA TESS data...")
 
-    df = data.fetch_toi()
-    parts = data.split_toi(df)
+    df = fetch_toi()
+    parts = split_toi(df, CUTOFF, VAL_START)
 
     train = parts["train"].copy()
     unresolved = parts["unresolved"].copy()
 
     # Confirm that the training data is historical.
-    assert (train["toi_created"] < data.CUTOFF).all()
-    assert features.LABEL not in features.FEATURES
+    assert (train["toi_created"] < CUTOFF).all()
+    assert LABEL not in FEATURES
 
     # STEP 2: Prepare the planet plausibility model.
     # Only training data is used to fit preprocessing.
-    X_train = features.get_X(train)
+    X_train = get_X(train)
     y_train = train["is_planet"]
 
     if y_train.nunique() < 2:
@@ -127,7 +141,7 @@ def main():
         return
 
     # STEP 3: Estimate planet plausibility.
-    X_unresolved = features.get_X(unresolved)
+    X_unresolved = get_X(unresolved)
 
     unresolved["plausibility"] = model.predict_proba(
         X_unresolved
@@ -192,7 +206,7 @@ def main():
     )
 
     # STEP 8: Save both ranking strategies.
-    output = Path("outputs")
+    output = Path(__file__).resolve().parents[2] / "outputs"
     output.mkdir(exist_ok=True)
 
     columns = [

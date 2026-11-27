@@ -32,8 +32,10 @@ import numpy as np
 import pandas as pd
 
 
+
+
 # Project directories.
-OUTPUT = Path("outputs")
+OUTPUT = Path(__file__).resolve().parents[2] / "outputs"
 FIGURES = OUTPUT / "figures"
 
 # Experimental settings.
@@ -138,7 +140,7 @@ def main():
 
     if not source.exists():
         raise FileNotFoundError(
-            "Run src/scientific_hz.py first."
+            "Run predictors/predictor_one/scientific_hz.py first."
         )
 
     df = pd.read_csv(source)

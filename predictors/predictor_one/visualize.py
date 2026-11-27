@@ -25,7 +25,7 @@ import pandas as pd
 
 
 # Directory containing results from the previous scripts.
-OUTPUT = Path("outputs")
+OUTPUT = Path(__file__).resolve().parents[2] / "outputs"
 FIGURES = OUTPUT / "figures"
 
 # Use one consistent, presentation-friendly colour theme.

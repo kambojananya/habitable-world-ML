@@ -38,9 +38,23 @@ from sklearn.metrics import (
     confusion_matrix,
 )
 
-# Import existing project files.
-import data
-import features
+import sys
+
+# Import existing project files. (Files inside the scripts folder)
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+
+from prepare_toi import (
+    DEFAULT_CUTOFF,
+    DEFAULT_VAL_START,
+    fetch_toi,
+    split_toi,
+)
+
+from get_features import FEATURES, LABEL, get_X
+
+CUTOFF = pd.Timestamp(DEFAULT_CUTOFF)
+VAL_START = pd.Timestamp(DEFAULT_VAL_START)
+
 
 
 def create_models():
@@ -152,10 +166,10 @@ def main():
     print("\nLoading NASA TESS dataset...")
 
     # STEP 1: Download or load the cached NASA dataset.
-    df = data.fetch_toi()
+    df = fetch_toi()
 
     # STEP 2: Use the team's chronological data split.
-    parts = data.split_toi(df)
+    parts = split_toi(df, CUTOFF, VAL_START)
 
     train = parts["train"]
     val = parts["val"]
@@ -165,10 +179,10 @@ def main():
 
     # STEP 3: Select the same eleven features for each model.
     # The disposition label must never be an input.
-    assert features.LABEL not in features.FEATURES
+    assert LABEL not in FEATURES
 
-    X_train = features.get_X(train)
-    X_val = features.get_X(val)
+    X_train = get_X(train)
+    X_val = get_X(val)
 
     y_train = train["is_planet"]
     y_val = val["is_planet"]
@@ -201,7 +215,7 @@ def main():
     print(comparison.round(4).to_string(index=False))
 
     # STEP 6: Save the model comparison to a CSV.
-    output_dir = Path("outputs")
+    output_dir = Path(__file__).resolve().parents[2] / "outputs"
     output_dir.mkdir(exist_ok=True)
 
     output_file = output_dir / "model_comparison.csv"

@@ -40,9 +40,23 @@ from sklearn.metrics import (
 )
 from sklearn.calibration import calibration_curve
 
-import data
-import features
-from predictors.predictor_one.train_models import create_models
+import sys
+
+# Import existing project files. (Files inside the scripts folder)
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+
+from prepare_toi import (
+    DEFAULT_CUTOFF,
+    DEFAULT_VAL_START,
+    fetch_toi,
+    split_toi,
+)
+
+from get_features import FEATURES, LABEL, get_X
+from train_models import create_models
+
+CUTOFF = pd.Timestamp(DEFAULT_CUTOFF)
+VAL_START = pd.Timestamp(DEFAULT_VAL_START)
 
 
 # Use the same purple theme as the existing figures.
@@ -52,7 +66,8 @@ COLORS = {
     "Gradient Boosting": "#C489A6",
 }
 
-OUTPUT = Path("outputs/figures")
+OUTPUTS = Path(__file__).resolve().parents[2] / "outputs"
+OUTPUT = OUTPUTS / "figures"
 OUTPUT.mkdir(parents=True, exist_ok=True)
 
 
@@ -225,21 +240,21 @@ def main():
     print("\nLoading NASA TESS dataset...")
 
     # STEP 1: Reuse the team's existing chronological split.
-    df = data.fetch_toi()
-    parts = data.split_toi(df)
+    df = fetch_toi()
+    parts = split_toi(df, CUTOFF, VAL_START)
 
     train = parts["train"]
     val = parts["val"]
 
     # Do not use the answer column as an input.
-    assert features.LABEL not in features.FEATURES
+    assert LABEL not in FEATURES
 
     # Keep the final holdout separate.
-    assert (train["toi_created"] < data.CUTOFF).all()
-    assert (val["toi_created"] < data.CUTOFF).all()
+    assert (train["toi_created"] < CUTOFF).all()
+    assert (val["toi_created"] < CUTOFF).all()
 
-    X_train = features.get_X(train)
-    X_val = features.get_X(val)
+    X_train = get_X(train)
+    X_val = get_X(val)
 
     y_train = train["is_planet"]
     y_val = val["is_planet"]
@@ -291,7 +306,7 @@ def main():
 
     # STEP 4: Save probability-quality metrics.
     pd.DataFrame(calibration_results).to_csv(
-        "outputs/calibration_results.csv",
+        OUTPUTS / "outputs/calibration_results.csv",
         index=False
     )
 

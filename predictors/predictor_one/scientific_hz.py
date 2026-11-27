@@ -33,6 +33,26 @@ import features
 from predictors.predictor_one.habitability import habitability_score
 from predictors.predictor_one.train_models import create_models
 
+import sys
+
+# Import existing project files. (Files inside the scripts folder)
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+
+from prepare_toi import (
+    DEFAULT_CUTOFF,
+    DEFAULT_VAL_START,
+    fetch_toi,
+    split_toi,
+)
+
+from get_features import FEATURES, LABEL, get_X
+from habitability import habitability_score
+from train_models import create_models
+
+
+CUTOFF = pd.Timestamp(DEFAULT_CUTOFF)
+VAL_START = pd.Timestamp(DEFAULT_VAL_START)
+
 
 # Published Kopparapu 2014 coefficients for 1 Earth-mass.
 # Order: S_sun, a, b, c, d
@@ -182,14 +202,14 @@ def main():
 
     print("\nLoading NASA TESS data...")
 
-    df = data.fetch_toi()
-    parts = data.split_toi(df)
+    df = fetch_toi()
+    parts = split_toi(df, CUTOFF, VAL_START)
 
     train = parts["train"]
     unresolved = parts["unresolved"].copy()
 
-    assert features.LABEL not in features.FEATURES
-    assert (train["toi_created"] < data.CUTOFF).all()
+    assert LABEL not in FEATURES
+    assert (train["toi_created"] < CUTOFF).all()
 
     # STEP 1: Train selected Random Forest plausibility model.
     print("Training Random Forest...")
@@ -261,7 +281,7 @@ def main():
     overlap = len(old_ids & new_ids)
 
     # STEP 8: Save outputs.
-    output = Path("outputs")
+    output = Path(__file__).resolve().parents[2] / "outputs"
     output.mkdir(exist_ok=True)
 
     columns = [

@@ -27,12 +27,32 @@ import pandas as pd
 from sklearn.metrics import recall_score
 
 # Reuse existing project files.
-import data
-import features
-from predictors.predictor_one.train_models import create_models
+import sys
+
+# Import existing project files. (Files inside the scripts folder)
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+
+from prepare_toi import (
+    DEFAULT_CUTOFF,
+    DEFAULT_VAL_START,
+    PLANET,
+    NOT_PLANET,
+    UNRESOLVED,
+    fetch_toi,
+    split_toi,
+)
+
+from get_features import FEATURES, LABEL, get_X
+from train_models import create_models
+
+CUTOFF = pd.Timestamp(DEFAULT_CUTOFF)
+VAL_START = pd.Timestamp(DEFAULT_VAL_START)
 
 
-OUTPUT = Path("outputs")
+from train_models import create_models
+
+
+OUTPUT = Path(__file__).resolve().parents[2] / "outputs"
 OUTPUT.mkdir(parents=True, exist_ok=True)
 
 
@@ -45,10 +65,10 @@ def main():
     # This helps keep the experiment reproducible.
     print("\nLoading NASA TESS dataset...")
 
-    df = data.fetch_toi(refresh=False)
+    df = fetch_toi(refresh=False)
 
     # STEP 2: Split the dataset using the existing rules.
-    parts = data.split_toi(df)
+    parts = split_toi(df, CUTOFF, VAL_START)
 
     train = parts["train"].copy()
     post = parts["post_cutoff"].copy()
@@ -59,16 +79,16 @@ def main():
     print(f"New post-cutoff records: {len(post)}")
 
     # Prevent accidental training on newer records.
-    assert (train["toi_created"] < data.CUTOFF).all()
+    assert (train["toi_created"] < CUTOFF).all()
 
     if not post.empty:
-        assert (post["toi_created"] >= data.CUTOFF).all()
+        assert (post["toi_created"] >= CUTOFF).all()
 
     # Prevent target leakage.
-    assert features.LABEL not in features.FEATURES
+    assert LABEL not in FEATURES
 
     # STEP 3: Prepare the historical training data.
-    X_train = features.get_X(train)
+    X_train = get_X(train)
     y_train = train["is_planet"]
 
     if y_train.nunique() != 2:
@@ -87,12 +107,12 @@ def main():
     # STEP 5: Separate newer labeled and unresolved records.
     labeled = post[
         post["tfopwg_disp"].isin(
-            data.PLANET | data.NOT_PLANET
+            PLANET | NOT_PLANET
         )
     ].copy()
 
     unresolved = post[
-        post["tfopwg_disp"].isin(data.UNRESOLVED)
+        post["tfopwg_disp"].isin(UNRESOLVED)
     ].copy()
 
     print(f"\nNew labeled records: {len(labeled)}")
@@ -107,7 +127,7 @@ def main():
         f"{datetime.now(timezone.utc).isoformat()}"
     )
     summary.append(
-        f"Creation-date cutoff: {data.CUTOFF}"
+        f"Creation-date cutoff: {CUTOFF.date()}"
     )
     summary.append(
         f"Historical training records: {len(train)}"
@@ -122,12 +142,12 @@ def main():
 
         print("\nEvaluating newly labeled planets...")
 
-        X_test = features.get_X(labeled)
+        X_test = get_X(labeled)
 
         # Convert disposition into binary ground truth.
         labeled["actual_label"] = (
             labeled["tfopwg_disp"]
-            .isin(data.PLANET)
+            .isin(PLANET)
             .astype(int)
         )
 
@@ -217,7 +237,7 @@ def main():
 
         print("\nScoring unresolved candidates...")
 
-        X_unresolved = features.get_X(unresolved)
+        X_unresolved = get_X(unresolved)
 
         unresolved["planet_probability"] = (
             model.predict_proba(X_unresolved)[:, 1]
