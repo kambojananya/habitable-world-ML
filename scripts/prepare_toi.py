@@ -127,8 +127,8 @@ def split_toi(df, cutoff, val_start):
     unresolved = known[known["tfopwg_disp"].isin(UNRESOLVED)].copy()
 
     return {
-        "train_set": labeled[labeled["toi_created"] < val_start],
-        "val_set": labeled[labeled["toi_created"] >= val_start],
+        "train": labeled[labeled["toi_created"] < val_start],
+        "val": labeled[labeled["toi_created"] >= val_start],
         "unresolved": unresolved,
         "post_cutoff": post_cutoff
     }
