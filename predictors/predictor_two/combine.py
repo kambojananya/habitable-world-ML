@@ -84,8 +84,8 @@ def top_k(score, k):
 
 def fit_predict(model_name, train_df, pool_df):
     model = predictors.get_models()[model_name]
-    model.fit(features.get_X(train_df), train_df["is_planet"])
-    return model.predict_proba(features.get_X(pool_df))[:, 1]
+    model.fit(get_X(train_df), train_df["is_planet"])
+    return model.predict_proba(get_X(pool_df))[:, 1]
 
 
 def bootstrap_stability(train_df, pool_df, V, gate, model_name, k, n_boot, seed=0):
@@ -119,17 +119,17 @@ def main():
                         help="refit on train + validation before scoring the pool")
     args = parser.parse_args()
 
-    df = data.fetch_toi(refresh=args.refresh)
-    parts = data.split_toi(df)
+    df = fetch_toi(refresh=args.refresh)
+    parts = split_toi(df, CUTOFF, VAL_START)
     train, val, pool = parts["train"], parts["val"], parts["unresolved"].reset_index(drop=True)
-    assert train["toi_created"].max() < data.CUTOFF and val["toi_created"].max() < data.CUTOFF
-    assert pool["toi_created"].max() < data.CUTOFF
-    assert features.LABEL not in features.FEATURES
+    assert train["toi_created"].max() < CUTOFF and val["toi_created"].max() < CUTOFF
+    assert pool["toi_created"].max() < CUTOFF
+    assert LABEL not in FEATURES
 
     # --- gate: chosen from validation predictions of a model fit on train only ---
     val_model = predictors.get_models()[args.model]
-    val_model.fit(features.get_X(train), train["is_planet"])
-    gate = best_f1_threshold(val["is_planet"].to_numpy(), val_model.predict_proba(features.get_X(val))[:, 1])
+    val_model.fit(get_X(train), train["is_planet"])
+    gate = best_f1_threshold(val["is_planet"].to_numpy(), val_model.predict_proba(get_X(val))[:, 1])
     if args.gate is not None:
         gate = args.gate
     print(f"model {args.model}   gate = {gate:.3f}"

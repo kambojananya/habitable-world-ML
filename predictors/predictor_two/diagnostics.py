@@ -26,9 +26,25 @@ from sklearn.inspection import permutation_importance
 from sklearn.metrics import average_precision_score, roc_auc_score
 from sklearn.model_selection import StratifiedKFold, cross_val_predict
 
-import data
-import features
+import sys
+from pathlib import Path
+# Import existing project files. (Files inside the scripts folder)
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+
+from prepare_toi import (
+    DEFAULT_CUTOFF,
+    DEFAULT_VAL_START,
+    fetch_toi,
+    split_toi,
+)
+
+from get_features import FEATURES, LABEL, get_X
+
 import predictors
+
+CUTOFF = pd.Timestamp(DEFAULT_CUTOFF)
+VAL_START = pd.Timestamp(DEFAULT_VAL_START)
+
 
 
 def section(title):
@@ -54,13 +70,13 @@ def main():
     parser.add_argument("--refresh", action="store_true", help="re-download the TOI table")
     args = parser.parse_args()
 
-    df = data.fetch_toi(refresh=args.refresh)
-    parts = data.split_toi(df)
+    df = fetch_toi(refresh=args.refresh)
+    parts = split_toi(df, CUTOFF, VAL_START)
     train, val, pool = parts["train"], parts["val"], parts["unresolved"]
-    assert train["toi_created"].max() < data.CUTOFF and val["toi_created"].max() < data.CUTOFF
-    assert features.LABEL not in features.FEATURES
+    assert train["toi_created"].max() < CUTOFF and val["toi_created"].max() < CUTOFF
+    assert LABEL not in FEATURES
 
-    X_train, X_val, X_pool = (features.get_X(d) for d in (train, val, pool))
+    X_train, X_val, X_pool = (get_X(d) for d in (train, val, pool))
     y_train, y_val = train["is_planet"].to_numpy(), val["is_planet"].to_numpy()
     print(f"train {len(train)}  val {len(val)}  unresolved pool {len(pool)}")
 
@@ -77,7 +93,7 @@ def main():
     # ---- 2. missingness by class ---------------------------------------------------
     section("2. Share of rows with the value MISSING, by class")
     labeled = pd.concat([train, val])
-    X_lab = features.get_X(labeled)
+    X_lab = get_X(labeled)
     planets = X_lab[labeled["is_planet"] == 1].isna().mean()
     fps = X_lab[labeled["is_planet"] == 0].isna().mean()
     unres = X_pool.isna().mean()

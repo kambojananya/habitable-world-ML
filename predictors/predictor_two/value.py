@@ -36,7 +36,22 @@ import argparse
 import numpy as np
 import pandas as pd
 
-import data
+import sys
+from pathlib import Path
+# Import existing project files. (Files inside the scripts folder)
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+
+from prepare_toi import (
+    DEFAULT_CUTOFF,
+    DEFAULT_VAL_START,
+    fetch_toi,
+    split_toi,
+)
+
+from get_features import FEATURES, LABEL, get_X
+
+CUTOFF = pd.Timestamp(DEFAULT_CUTOFF)
+VAL_START = pd.Timestamp(DEFAULT_VAL_START)
 
 # Kopparapu et al. (2013) Table 3: S_eff = S0 + a*T + b*T^2 + c*T^3 + d*T^4, T = Teff - 5780 K
 KOPPARAPU = {
@@ -82,13 +97,12 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--refresh", action="store_true")
     args = parser.parse_args()
-    pool = data.split_toi(data.fetch_toi(refresh=args.refresh))["unresolved"]
+    pool = split_toi(fetch_toi(refresh=args.refresh), CUTOFF, VAL_START)["unresolved"]
     vt = value_table(pool)
     print(f"unresolved pool: {len(pool)} candidates\n")
     print(pd.crosstab(vt["hz_class"], vt["rocky"], margins=True).to_string())
     print(f"\ncandidates with V > 0: {(vt['V'] > 0).sum()}  "
           f"(conservative HZ and rocky: {((vt['V'] == 1.0)).sum()})")
-
 
 if __name__ == "__main__":
     main()

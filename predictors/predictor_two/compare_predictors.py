@@ -8,6 +8,7 @@ Usage (from the repo root):  python3 src/compare_predictors.py [--refresh] [--ra
 """
 import argparse
 import os
+import pandas as pd
 
 import numpy as np
 from sklearn.calibration import calibration_curve
@@ -15,11 +16,26 @@ from sklearn.dummy import DummyClassifier
 from sklearn.metrics import (average_precision_score, brier_score_loss, f1_score,
                              precision_score, recall_score, roc_auc_score)
 
-import data
-import features
+import sys
+from pathlib import Path
+# Import existing project files. (Files inside the scripts folder)
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+
+from prepare_toi import (
+    DEFAULT_CUTOFF,
+    DEFAULT_VAL_START,
+    fetch_toi,
+    split_toi,
+)
+
+from get_features import FEATURES, LABEL, get_X
+
+CUTOFF = pd.Timestamp(DEFAULT_CUTOFF)
+VAL_START = pd.Timestamp(DEFAULT_VAL_START)
+
 import predictors
 
-REPORT_DIR = os.path.join(os.path.dirname(__file__), "..", "reports")
+REPORT_DIR = Path(__file__).resolve().parents[2] / "reports"
 
 
 def bootstrap_pr_auc(y_true, y_score, n=300, seed=0):
@@ -87,13 +103,13 @@ def main():
     parser.add_argument("--raw-only", action="store_true", help="skip calibration (debugging)")
     args = parser.parse_args()
 
-    df = data.fetch_toi(refresh=args.refresh)
-    parts = data.split_toi(df)
+    df = fetch_toi(refresh=args.refresh)
+    parts = split_toi(df, CUTOFF, VAL_START)
     train, val = parts["train"], parts["val"]
-    assert train["toi_created"].max() < data.CUTOFF and val["toi_created"].max() < data.CUTOFF
-    assert features.LABEL not in features.FEATURES
+    assert train["toi_created"].max() < CUTOFF and val["toi_created"].max() < CUTOFF
+    assert LABEL not in FEATURES
 
-    X_train, X_val = features.get_X(train), features.get_X(val)
+    X_train, X_val = get_X(train), get_X(val)
     y_train, y_val = train["is_planet"].to_numpy(), val["is_planet"].to_numpy()
     print(f"train {len(train)} (planets {y_train.mean():.1%})   "
           f"val {len(val)} (planets {y_val.mean():.1%})\n")
