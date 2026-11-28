@@ -306,7 +306,7 @@ def main():
 
     # STEP 4: Save probability-quality metrics.
     pd.DataFrame(calibration_results).to_csv(
-        OUTPUTS / "outputs/calibration_results.csv",
+        OUTPUTS / "calibration_results.csv",
         index=False
     )
 
