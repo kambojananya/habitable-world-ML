@@ -28,10 +28,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-import data
-import features
-from predictors.predictor_one.habitability import habitability_score
-from predictors.predictor_one.train_models import create_models
+from habitability import habitability_score
+from train_models import create_models
 
 import sys
 
@@ -217,14 +215,14 @@ def main():
     model = create_models()["Random Forest"]
 
     model.fit(
-        features.get_X(train),
+        get_X(train),
         train["is_planet"]
     )
 
     # STEP 2: Score the unresolved candidates.
     unresolved["plausibility"] = (
         model.predict_proba(
-            features.get_X(unresolved)
+            get_X(unresolved)
         )[:, 1]
     )
 
