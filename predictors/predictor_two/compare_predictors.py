@@ -35,7 +35,7 @@ VAL_START = pd.Timestamp(DEFAULT_VAL_START)
 
 import predictors
 
-REPORT_DIR = Path(__file__).resolve().parents[2] / "reports"
+OUT_DIR = Path(__file__).resolve().parents[2] / "outputs" /  "predictor_two"
 
 
 def bootstrap_pr_auc(y_true, y_score, n=300, seed=0):
@@ -130,8 +130,8 @@ def main():
     for name, desc in predictors.DESCRIPTIONS.items():
         print(f"  {name:<14}{desc}")
 
-    os.makedirs(REPORT_DIR, exist_ok=True)
-    plot_reliability(y_val, probas, os.path.join(REPORT_DIR, "reliability_curves.png"))
+    os.makedirs(OUT_DIR, exist_ok=True)
+    plot_reliability(y_val, probas, os.path.join(OUT_DIR, "reliability_curves.png"))
 
 
 if __name__ == "__main__":

@@ -35,8 +35,8 @@ import pandas as pd
 
 
 # Project directories.
-OUTPUT = Path(__file__).resolve().parents[2] / "outputs"
-FIGURES = OUTPUT / "figures"
+OUTPUT_DIR = Path(__file__).resolve().parents[2] / "outputs" / "predictor_one"
+FIGURES = OUTPUT_DIR / "figures"
 
 # Experimental settings.
 BUDGETS = [5, 10, 20]
@@ -136,7 +136,7 @@ def compare_shortlists(reference, alternative):
 def main():
     print("\nLoading previous NASA ranking results...")
 
-    source = OUTPUT / "scientific_hz_all_candidates.csv"
+    source = OUTPUT_DIR / "scientific_hz_all_candidates.csv"
 
     if not source.exists():
         raise FileNotFoundError(
@@ -290,18 +290,18 @@ def main():
     print(f"Jaccard similarity: {old_jaccard:.3f}")
 
     # STEP 6: Save results.
-    OUTPUT.mkdir(exist_ok=True)
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     FIGURES.mkdir(parents=True, exist_ok=True)
 
     summary = pd.DataFrame(summary_rows)
 
     summary.to_csv(
-        OUTPUT / "robustness_summary.csv",
+        OUTPUT_DIR / "robustness_summary.csv",
         index=False
     )
 
     pd.DataFrame(candidate_rows).to_csv(
-        OUTPUT / "robustness_candidates.csv",
+        OUTPUT_DIR / "robustness_candidates.csv",
         index=False
     )
 
@@ -312,7 +312,7 @@ def main():
     }])
 
     comparison.to_csv(
-        OUTPUT / "ranking_method_robustness.csv",
+        OUTPUT_DIR / "ranking_method_robustness.csv",
         index=False
     )
 
@@ -352,10 +352,10 @@ def main():
     plt.close()
 
     print("\nSaved:")
-    print("outputs/robustness_summary.csv")
-    print("outputs/robustness_candidates.csv")
-    print("outputs/ranking_method_robustness.csv")
-    print("outputs/figures/robustness_analysis.png")
+    print("outputs/predictor_one/robustness_summary.csv")
+    print("outputs/predictor_one/robustness_candidates.csv")
+    print("outputs/predictor_one/ranking_method_robustness.csv")
+    print("outputs/predictor_one/figures/robustness_analysis.png")
 
     print(
         "\nNote: Radius changes are hypothetical stress "

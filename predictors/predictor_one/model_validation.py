@@ -66,13 +66,13 @@ COLORS = {
     "Gradient Boosting": "#C489A6",
 }
 
-OUTPUTS = Path(__file__).resolve().parents[2] / "outputs"
-OUTPUT = OUTPUTS / "figures"
+OUTPUT_DIR = Path(__file__).resolve().parents[2] / "outputs" / "predictor_one"
+OUTPUT = OUTPUT_DIR / "figures"
 OUTPUT.mkdir(parents=True, exist_ok=True)
 
 
 def save_plot(filename):
-    """Save each figure in the project's outputs folder."""
+    """Save each figure in the project's outputs predictor one folder."""
     plt.tight_layout()
     plt.savefig(
         OUTPUT / filename,
@@ -306,12 +306,12 @@ def main():
 
     # STEP 4: Save probability-quality metrics.
     pd.DataFrame(calibration_results).to_csv(
-        OUTPUTS / "calibration_results.csv",
+        OUTPUT_DIR / "calibration_results.csv",
         index=False
     )
 
     print("\nValidation complete.")
-    print("Saved: outputs/calibration_results.csv")
+    print("Saved: outputs/predictor_one/calibration_results.csv")
 
 
 if __name__ == "__main__":

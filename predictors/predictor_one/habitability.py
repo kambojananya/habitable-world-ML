@@ -206,8 +206,8 @@ def main():
     )
 
     # STEP 8: Save both ranking strategies.
-    output = Path(__file__).resolve().parents[2] / "outputs"
-    output.mkdir(exist_ok=True)
+    OUTPUT_DIR = Path(__file__).resolve().parents[2] / "outputs" / "predictor_one"
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
     columns = [
         "rank",
@@ -221,18 +221,18 @@ def main():
     ]
 
     shortlist_a[columns].to_csv(
-        output / "ranking_product.csv",
+        OUTPUT_DIR / "ranking_product.csv",
         index=False
     )
 
     shortlist_b[columns].to_csv(
-        output / "ranking_weighted.csv",
+        OUTPUT_DIR / "ranking_weighted.csv",
         index=False
     )
 
     # Save the full list for further analysis.
     candidates.to_csv(
-        output / "all_scored_candidates.csv",
+        OUTPUT_DIR / "all_scored_candidates.csv",
         index=False
     )
 
@@ -246,9 +246,9 @@ def main():
     print("Assumption: one observation slot per candidate.")
 
     print("\nSaved:")
-    print("outputs/ranking_product.csv")
-    print("outputs/ranking_weighted.csv")
-    print("outputs/all_scored_candidates.csv")
+    print("outputs/predictor_one/ranking_product.csv")
+    print("outputs/predictor_one/ranking_weighted.csv")
+    print("outputs/predictor_one/all_scored_candidates.csv")
 
 
 if __name__ == "__main__":

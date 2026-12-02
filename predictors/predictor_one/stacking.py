@@ -201,15 +201,15 @@ def main():
             print(f"{metric}: {value:.4f}")
 
     # STEP 7: Save stacking evaluation results.
-    output_dir = Path(__file__).resolve().parents[2] / "outputs"
-    output_dir.mkdir(exist_ok=True)
+    OUTPUT_DIR = Path(__file__).resolve().parents[2] / "outputs" / "predictor_one"
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
     pd.DataFrame([results]).to_csv(
-        output_dir / "stacking_results.csv",
+        OUTPUT_DIR / "stacking_results.csv",
         index=False,
     )
 
-    print("\nSaved: outputs/stacking_results.csv")
+    print("\nSaved: outputs/predictor_one/stacking_results.csv")
 
 
 if __name__ == "__main__":

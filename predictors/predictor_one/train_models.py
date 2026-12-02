@@ -215,10 +215,10 @@ def main():
     print(comparison.round(4).to_string(index=False))
 
     # STEP 6: Save the model comparison to a CSV.
-    output_dir = Path(__file__).resolve().parents[2] / "outputs"
-    output_dir.mkdir(exist_ok=True)
+    OUT_DIR = Path(__file__).resolve().parents[2] / "outputs" / "predictor_one"
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
 
-    output_file = output_dir / "model_comparison.csv"
+    output_file = OUT_DIR / "model_comparison.csv"
     comparison.to_csv(output_file, index=False)
 
     print(f"\nResults saved to: {output_file}")

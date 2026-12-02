@@ -25,8 +25,8 @@ import pandas as pd
 
 
 # Directory containing results from the previous scripts.
-OUTPUT = Path(__file__).resolve().parents[2] / "outputs"
-FIGURES = OUTPUT / "figures"
+OUTPUT_DIR = Path(__file__).resolve().parents[2] / "outputs" / "predictor_one"
+FIGURES = OUTPUT_DIR / "figures"
 
 # Use one consistent, presentation-friendly colour theme.
 PURPLE = "#4D1434"
@@ -50,8 +50,8 @@ def save_figure(filename):
 def plot_model_comparison():
     """Compare three base models and the stacking ensemble."""
 
-    models = pd.read_csv(OUTPUT / "model_comparison.csv")
-    stacking = pd.read_csv(OUTPUT / "stacking_results.csv")
+    models = pd.read_csv(OUTPUT_DIR / "model_comparison.csv")
+    stacking = pd.read_csv(OUTPUT_DIR / "stacking_results.csv")
 
     # Combine the two experiment result files.
     results = pd.concat(
@@ -105,7 +105,7 @@ def plot_habitability():
     """Visualize radius, insolation, and Earth-similarity value."""
 
     df = pd.read_csv(
-        OUTPUT / "all_scored_candidates.csv"
+        OUTPUT_DIR / "all_scored_candidates.csv"
     )
 
     columns = [
@@ -176,7 +176,7 @@ def plot_top_candidates():
     """Display the top candidates by product priority score."""
 
     df = pd.read_csv(
-        OUTPUT / "ranking_product.csv"
+        OUTPUT_DIR / "ranking_product.csv"
     ).sort_values("rank")
 
     if df.empty:
@@ -226,11 +226,11 @@ def plot_ranking_comparison():
     """Compare candidate positions across ranking strategies."""
 
     product = pd.read_csv(
-        OUTPUT / "ranking_product.csv"
+        OUTPUT_DIR / "ranking_product.csv"
     )
 
     weighted = pd.read_csv(
-        OUTPUT / "ranking_weighted.csv"
+        OUTPUT_DIR / "ranking_weighted.csv"
     )
 
     product_ranks = dict(

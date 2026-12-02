@@ -52,8 +52,8 @@ VAL_START = pd.Timestamp(DEFAULT_VAL_START)
 from train_models import create_models
 
 
-OUTPUT = Path(__file__).resolve().parents[2] / "outputs"
-OUTPUT.mkdir(parents=True, exist_ok=True)
+OUTPUT_DIR = Path(__file__).resolve().parents[2] / "outputs" / "predictor_one"
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 
 def main():
@@ -209,7 +209,7 @@ def main():
         ]
 
         labeled[columns].to_csv(
-            OUTPUT / "post_cutoff_validation.csv",
+            OUTPUT_DIR / "post_cutoff_validation.csv",
             index=False
         )
 
@@ -228,7 +228,7 @@ def main():
             "tfopwg_disp", "actual_label",
             "planet_probability", "predicted_label"
         ]).to_csv(
-            OUTPUT / "post_cutoff_validation.csv",
+            OUTPUT_DIR / "post_cutoff_validation.csv",
             index=False
         )
 
@@ -259,7 +259,7 @@ def main():
         ]
 
         unresolved[unresolved_columns].to_csv(
-            OUTPUT / "post_cutoff_unresolved.csv",
+            OUTPUT_DIR / "post_cutoff_unresolved.csv",
             index=False
         )
 
@@ -276,7 +276,7 @@ def main():
             "tfopwg_disp", "pl_rade",
             "pl_insol", "planet_probability"
         ]).to_csv(
-            OUTPUT / "post_cutoff_unresolved.csv",
+            OUTPUT_DIR / "post_cutoff_unresolved.csv",
             index=False
         )
 
@@ -298,7 +298,7 @@ def main():
     ])
 
     # STEP 9: Save the evaluation report.
-    report_path = OUTPUT / "final_validation_summary.txt"
+    report_path = OUTPUT_DIR / "final_validation_summary.txt"
 
     report_path.write_text(
         "\n".join(summary) + "\n",
@@ -306,9 +306,9 @@ def main():
     )
 
     print("\n========== FILES GENERATED ==========")
-    print("outputs/post_cutoff_validation.csv")
-    print("outputs/post_cutoff_unresolved.csv")
-    print("outputs/final_validation_summary.txt")
+    print("outputs/predictor_one/post_cutoff_validation.csv")
+    print("outputs/predictor_one/post_cutoff_unresolved.csv")
+    print("outputs/predictor_one/final_validation_summary.txt")
 
     print("\nFinal validation completed.")
 

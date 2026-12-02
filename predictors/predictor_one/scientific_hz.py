@@ -279,8 +279,8 @@ def main():
     overlap = len(old_ids & new_ids)
 
     # STEP 8: Save outputs.
-    output = Path(__file__).resolve().parents[2] / "outputs"
-    output.mkdir(exist_ok=True)
+    OUTPUT_DIR = Path(__file__).resolve().parents[2] / "outputs" / "predictor_one"
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
     columns = [
         "rank",
@@ -297,17 +297,17 @@ def main():
     ]
 
     old_rank[columns].to_csv(
-        output / "old_hz_ranking.csv",
+        OUTPUT_DIR / "old_hz_ranking.csv",
         index=False
     )
 
     new_rank[columns].to_csv(
-        output / "scientific_hz_ranking.csv",
+        OUTPUT_DIR / "scientific_hz_ranking.csv",
         index=False
     )
 
     scored.to_csv(
-        output / "scientific_hz_all_candidates.csv",
+        OUTPUT_DIR / "scientific_hz_all_candidates.csv",
         index=False
     )
 
@@ -333,9 +333,9 @@ def main():
     print(f"Common shortlisted candidates: {overlap}")
 
     print("\nSaved:")
-    print("outputs/old_hz_ranking.csv")
-    print("outputs/scientific_hz_ranking.csv")
-    print("outputs/scientific_hz_all_candidates.csv")
+    print("outputs/predictor_one/old_hz_ranking.csv")
+    print("outputs/predictor_one/scientific_hz_ranking.csv")
+    print("outputs/predictor_one/scientific_hz_all_candidates.csv")
 
     print(
         "\nWARNING: This is a preliminary HZ-based "

@@ -50,7 +50,7 @@ CUTOFF = pd.Timestamp(DEFAULT_CUTOFF)
 VAL_START = pd.Timestamp(DEFAULT_VAL_START)
 
 
-REPORT_DIR = Path(__file__).resolve().parents[2] / "reports"
+OUT_DIR = Path(__file__).resolve().parents[2] / "outputs" / "predictor_two"
 TIE_BREAK = 0.01   # weight of P when gate_then_rank breaks ties on V
 
 
@@ -161,7 +161,7 @@ def main():
           f"{jaccard(tops[names[0]], tops[names[1]]):.2f} Jaccard")
 
     # --- budgeted shortlists ---
-    os.makedirs(REPORT_DIR, exist_ok=True)
+    os.makedirs(OUT_DIR, exist_ok=True)
     chosen = {}
     print(f"\n{'budget':>7} {'strategy':<16}{'picked':>7}{'nights':>8}{'exp. real HZ rocky':>20}")
     for B in args.budgets:
@@ -171,7 +171,7 @@ def main():
             exp_real = P[sel][cons_rocky[sel]].sum()
             print(f"{B:>7g} {name:<16}{len(sel):>7}{cost[sel].sum():>8.1f}{exp_real:>20.2f}")
             out = table.iloc[sel].assign(score=scores[name][sel]).sort_values("score", ascending=False)
-            out.to_csv(os.path.join(REPORT_DIR, f"shortlist_{name}_{B:g}nights.csv"), index=False)
+            out.to_csv(os.path.join(OUT_DIR, f"shortlist_{name}_{B:g}nights.csv"), index=False)
     print()
     for name in names:
         for b1, b2 in zip(args.budgets, args.budgets[1:]):
