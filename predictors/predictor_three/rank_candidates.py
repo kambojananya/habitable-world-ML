@@ -25,7 +25,11 @@ import argparse
 import sys
 from pathlib import Path
 
-import pandas as pd
+import matplotlib
+matplotlib.use("Agg")  # save figures without opening a window
+import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib.patches import Patch  # noqa: E402
+import pandas as pd  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -34,6 +38,14 @@ from get_hwc import load_hwc, match_to_toi  # noqa: E402
 from habitable_zone import classify_habitable_zone  # noqa: E402
 
 OUT_DIR = ROOT / "outputs" / "predictor_three"
+FIG_DIR = OUT_DIR / "figures"
+
+# Bar colour per habitable-zone category, text and grid colours.
+HZ_COLORS = {"conservative": "#257de0", "optimistic": "#f47230"}
+OTHER_COLOR = "#9c9c9c"
+TEXT = "#191919"
+TEXT_MUTED = "#666666"
+GRID = "#e5e5e5"
 
 SHOW = ["rank", "toidisplay", "pl_rade", "pl_insol", "st_teff", "hz_category",
         "p_rf", "p_cnn", "p_stack", "hz_score", "priority"]
@@ -51,6 +63,52 @@ def read_predictions(name):
     if not path.exists():
         sys.exit(f"error: {path} not found. Run train_stack.py first.")
     return pd.read_csv(path)
+
+
+def plot_top_candidates(shortlist, path):
+    """Horizontal bar chart of the shortlist, rank 1 at the top."""
+    n = len(shortlist)
+    fig, ax = plt.subplots(figsize=(9, 0.45 * n + 1.6))
+
+    y = range(n)
+    colors = [HZ_COLORS.get(c, OTHER_COLOR) for c in shortlist["hz_category"]]
+    ax.barh(y, shortlist["priority"], height=0.6, color=colors, zorder=2)
+    ax.invert_yaxis()  # rank 1 at the top
+
+    ax.set_yticks(list(y))
+    ax.set_yticklabels([f"{r}.  {name}" for r, name in
+                        zip(shortlist["rank"], shortlist["toidisplay"])],
+                       color=TEXT, fontsize=10)
+
+    # Value at the end of each bar.
+    pad = shortlist["priority"].max() * 0.01
+    for i, value in enumerate(shortlist["priority"]):
+        ax.text(value + pad, i, f"{value:.3f}", va="center",
+                color=TEXT, fontsize=9)
+
+    ax.set_xlim(0, shortlist["priority"].max() * 1.12)
+    ax.set_xlabel("Priority = planet probability (p_stack) × habitable-zone score",
+                  color=TEXT_MUTED, fontsize=10)
+    ax.set_title(f"Predictor three: top {n} unresolved TOI candidates",
+                 color=TEXT, fontsize=13, fontweight="bold", loc="left")
+
+    ax.grid(axis="x", color=GRID, linewidth=1, zorder=0)
+    ax.tick_params(axis="x", colors=TEXT_MUTED, labelsize=9)
+    ax.tick_params(axis="y", length=0)
+    for side in ("top", "right", "left"):
+        ax.spines[side].set_visible(False)
+    ax.spines["bottom"].set_color(GRID)
+
+    shown = [c for c in HZ_COLORS if c in set(shortlist["hz_category"])]
+    if shown:
+        ax.legend(handles=[Patch(color=HZ_COLORS[c], label=f"{c} habitable zone")
+                           for c in shown],
+                  loc="lower right", frameon=False, fontsize=9, labelcolor=TEXT)
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.tight_layout()
+    fig.savefig(path, dpi=200, bbox_inches="tight")
+    plt.close(fig)
 
 
 def hwc_check(oos):
@@ -115,6 +173,7 @@ def main(argv=None):
     shortlist[[c for c in SHOW if c in shortlist.columns]].to_csv(
         OUT_DIR / "ranking_stacked.csv", index=False)
     ranking.to_csv(OUT_DIR / "all_scored_unresolved.csv", index=False)
+    plot_top_candidates(shortlist, FIG_DIR / "top_candidates.png")
 
     print(f"\n========== TOP {args.budget} (stacked plausibility x Kopparapu) ==========")
     print(shortlist[[c for c in SHOW if c in shortlist.columns]]
@@ -148,7 +207,8 @@ def main(argv=None):
                   "so this is a sanity check, not a statistic.")
 
     print("\nSaved to outputs/predictor_three/: ranking_stacked.csv, "
-          "all_scored_unresolved.csv, hwc_validation_stacked.csv")
+          "all_scored_unresolved.csv, hwc_validation_stacked.csv, "
+          "figures/top_candidates.png")
     print("\nWARNING: habitable-zone membership does not prove habitability. "
           "One observation slot per candidate is assumed.")
 
