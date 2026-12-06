@@ -1,0 +1,21 @@
+HABITABLE-WORLD-ML FINAL VALIDATION
+=============================================
+Evaluation timestamp (UTC): 2026-12-02T18:59:13.096608+00:00
+Creation-date cutoff: 2026-09-01
+Historical training records: 2537
+Post-cutoff records: 27
+Labeled records: 3
+Unresolved records: 24
+
+Positive-class recall: 1.0000
+ROC-AUC: undefined (only one label class)
+Precision and overall accuracy are not reported as generalization estimates.
+
+KNOWN LIMITATIONS
+---------------------------------------------
+1. The labeled holdout may be extremely small.
+2. Positive-only labels cannot test false-positive discrimination.
+3. Unresolved candidates have no ground-truth labels.
+4. TOI catalog properties and dispositions may have changed since their creation dates.
+5. Model probabilities are not direct measures of habitability.
+6. This experiment uses the fixed historical training slice, not post-cutoff records.

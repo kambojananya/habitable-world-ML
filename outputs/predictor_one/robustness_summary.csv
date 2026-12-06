@@ -1,0 +1,16 @@
+Budget,Scenario,Optimistic Weight,Radius Multiplier,Shared Candidates,Reference Count,Scenario Count,Jaccard Similarity
+5,Original scientific score,0.5,1.0,5,5,5,1.0
+5,Optimistic weight 0.25,0.25,1.0,5,5,5,1.0
+5,Optimistic weight 0.75,0.75,1.0,4,5,5,0.6666666666666666
+5,Radius 90% of catalog value,0.5,0.9,5,5,5,1.0
+5,Radius 110% of catalog value,0.5,1.1,5,5,5,1.0
+10,Original scientific score,0.5,1.0,10,10,10,1.0
+10,Optimistic weight 0.25,0.25,1.0,9,10,10,0.8181818181818182
+10,Optimistic weight 0.75,0.75,1.0,10,10,10,1.0
+10,Radius 90% of catalog value,0.5,0.9,9,10,10,0.8181818181818182
+10,Radius 110% of catalog value,0.5,1.1,10,10,10,1.0
+20,Original scientific score,0.5,1.0,20,20,20,1.0
+20,Optimistic weight 0.25,0.25,1.0,19,20,20,0.9047619047619048
+20,Optimistic weight 0.75,0.75,1.0,16,20,20,0.6666666666666666
+20,Radius 90% of catalog value,0.5,0.9,20,20,20,1.0
+20,Radius 110% of catalog value,0.5,1.1,20,20,20,1.0
