@@ -17,7 +17,12 @@ const sampleCandidates = [
 const EARTH = { radius: 1, insolation: 1, period: 365.25, starTemp: 5772 };
 const NASA_EARTH = '/images/earth.png';
 const EARTH_FALLBACK = 'https://www3.nasa.gov/specials/ocean-worlds/images/blue-marble.png';
-const DATA_FILE = '/data/scientific_hz_all_candidates.csv';
+const PREDICTORS = {
+  one: { label: 'Predictor 1 · Scientific HZ', file: '/data/predictor_1.csv' },
+  two: { label: 'Predictor 2 · Awaiting full CSV', file: '/data/predictor_2.csv' },
+  three: { label: 'Predictor 3 · Random Forest', file: '/data/predictor_3.csv' },
+};
+const zoneTone = (hz) => ({conservative: 'green', optimistic: 'yellow', outside: 'red', unknown: 'gray'})[hz] || 'gray';
 
 const firstPresent = (row, keys) => {
   for (const key of keys) {
@@ -37,9 +42,9 @@ const normalize = (row) => {
   const hz = String(firstPresent(row, ['hz_category', 'hz_status', 'hz_class']) ?? 'unknown').toLowerCase().trim();
   return {
     id: String(id).startsWith('TOI-') ? String(id) : `TOI-${id}`,
-    plausibility: numeric(firstPresent(row, ['plausibility', 'planet_probability', 'p_planet'])),
+    plausibility: numeric(firstPresent(row, ['plausibility', 'p_rf', 'P', 'planet_probability', 'p_planet'])),
     hz,
-    priority: numeric(firstPresent(row, ['new_priority', 'priority_score', 'priority'])),
+    priority: numeric(firstPresent(row, ['new_priority', 'priority_score', 'priority', 'score'])),
     radius: numeric(firstPresent(row, ['pl_rade'])),
     insolation: numeric(firstPresent(row, ['pl_insol'])),
     period: numeric(firstPresent(row, ['pl_orbper'])),
@@ -174,7 +179,9 @@ function SpaceParticles() {
 export default function App() {
   const [page, setPage] = useState('home');
   const [candidates, setCandidates] = useState(sampleCandidates);
-  const [dataMode, setDataMode] = useState('example');
+  const [dataMode, setDataMode] = useState('Loading predictions…');
+  const [predictor, setPredictor] = useState('three');
+  const [dataError, setDataError] = useState('');
   const [selectedId, setSelectedId] = useState('TOI-2095.03');
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
@@ -183,17 +190,43 @@ export default function App() {
   const fileRef = useRef(null);
 
   useEffect(() => {
-    fetch(DATA_FILE)
-      .then((response) => { if (!response.ok) throw new Error('No bundled CSV'); return response.text(); })
-      .then((csv) => {
-        const parsed = Papa.parse(csv, {header: true, skipEmptyLines:true});
-        const rows = parsed.data.map(normalize).filter(Boolean);
-        if (rows.length) { setCandidates(rows); setDataMode('NASA project CSV'); setSelectedId(rows[0].id); }
+    let active = true;
+    setDataMode('Loading predictions…');
+    setDataError('');
+    fetch(PREDICTORS[predictor].file)
+      .then((response) => {
+        if (!response.ok) throw new Error(`CSV missing (${response.status})`);
+        return response.text();
       })
-      .catch(() => {});
-  }, []);
+      .then((csv) => {
+        const parsed = Papa.parse(csv, {header: true, skipEmptyLines: true});
+        const rows = parsed.data.map(normalize).filter(Boolean);
+        if (!rows.length) throw new Error('No valid TOI candidates in the CSV');
+        if (active) {
+          setCandidates(rows);
+          setSelectedId(rows[0].id);
+          setCategory('all');
+          setQuery('');
+          setDataMode(PREDICTORS[predictor].label);
+        }
+      })
+      .catch((error) => {
+        if (active) {
+          setCandidates([]);
+          setSelectedId('');
+          setDataError(`${error.message}. Check frontend/public/data/${PREDICTORS[predictor].file.split('/').pop()}`);
+          setDataMode('CSV unavailable');
+        }
+      });
+    return () => { active = false; };
+  }, [predictor]);
 
-  const selected = useMemo(() => candidates.find((p) => p.id === selectedId) || candidates[0], [candidates, selectedId]);
+  // Compare view is scoped to the current predictor AND the chosen HZ color.
+  const comparisonCandidates = useMemo(() => candidates
+    .filter((planet) => category === 'all' || planet.hz === category)
+    .sort((a, b) => (b.priority ?? -1) - (a.priority ?? -1)), [candidates, category]);
+  const selected = useMemo(() => comparisonCandidates.find((p) => p.id === selectedId)
+    || comparisonCandidates[0] || null, [comparisonCandidates, selectedId]);
   const filtered = useMemo(() => candidates
     .filter((item) => category === 'all' || item.hz === category)
     .filter((item) => item.id.toLowerCase().includes(query.trim().toLowerCase()))
@@ -258,17 +291,33 @@ export default function App() {
       </main>}
 
       {page === 'explore' && <main className="container content-page explore-page">
-        <div className="page-heading"><div><div className="eyebrow"><span className="eyebrow-dot"/> THE DISCOVERY CATALOG</div><h1>Explore <span>candidates.</span></h1><p>Find a TESS object of interest and explore its model-based observation priority.</p></div><button className="button-quiet" onClick={() => fileRef.current?.click()}><Upload size={17}/> Load CSV</button></div>
+        <div className="page-heading"><div><div className="eyebrow"><span className="eyebrow-dot"/> THE DISCOVERY CATALOG</div><h1>Explore <span>candidates.</span></h1><p>Find a TESS object of interest and explore its model-based observation priority.</p></div><div className="predictor-toolbar"><label className="predictor-picker"><span>SELECT PREDICTOR</span><select value={predictor} onChange={(e)=>setPredictor(e.target.value)}>{Object.entries(PREDICTORS).map(([key, item])=><option key={key} value={key}>{item.label}</option>)}</select><ChevronDown size={16}/></label><button className="button-quiet" onClick={() => fileRef.current?.click()} title="Optional custom CSV upload"><Upload size={17}/> Custom CSV</button></div></div>
         <div className="toolbar"><label className="search-field"><Search size={19}/><input placeholder="Search TOI candidate…" value={query} onChange={(e)=>setQuery(e.target.value)}/></label><label className="select-wrap"><SlidersHorizontal size={17}/><select value={category} onChange={(e)=>setCategory(e.target.value)}><option value="all">All habitable zones</option><option value="conservative">Conservative</option><option value="optimistic">Optimistic</option><option value="outside">Outside</option><option value="unknown">Unknown</option></select><ChevronDown size={15}/></label><label className="budget-wrap"><Telescope size={17}/><span>Slots</span><input type="range" min="1" max="50" value={budget} onChange={(e)=>setBudget(Number(e.target.value))}/><strong>{budget}</strong></label></div>
+        <div className="hz-legend" aria-label="Habitability color legend"><span className="hz-tag hz-tag--green">● Green · Conservative HZ</span><span className="hz-tag hz-tag--yellow">● Yellow · Optimistic HZ</span><span className="hz-tag hz-tag--red">● Red · Outside HZ</span><span className="hz-tag hz-tag--gray">● Gray · Unknown</span></div>
+        {predictor === 'two' && <p className="predictor-notice">Predictor 2 needs its full candidate prediction CSV. This dataset was not present in the supplied files. Add it to public/data/predictor_2.csv to enable automatic loading.</p>}
+        {dataError && <p className="predictor-error" role="alert">{dataError}</p>}
         <div className="list-header"><span>{shortlist.length} OF {filtered.length} MATCHING CANDIDATES</span><span>{dataMode === 'example' ? 'EXAMPLE RESULTS' : dataMode.toUpperCase()}</span></div>
-        <div className="candidate-list">{shortlist.length ? shortlist.map((planet,index)=><button key={planet.id} className="candidate-row" onClick={()=>selectCandidate(planet.id)}><span className="row-rank">{String(index + 1).padStart(2,'0')}</span><div className="tiny-orb"/><span className="row-name">{planet.id}<small>{hzLabel(planet.hz)}</small></span><span className="row-score"><small>PLANET PLAUSIBILITY</small>{percent(planet.plausibility)}</span><span className="row-score"><small>PRIORITY</small>{number(planet.priority,'',3)}</span><ArrowUpRight className="row-arrow" size={20}/></button>) : <div className="empty-state">No candidates match your filters. Try another search or habitable-zone category.</div>}</div>
-        <div className="explorer-note"><Database size={17}/><span>Scores estimate planet plausibility and follow-up priority. They do not establish life or habitability.</span></div>
+        <div className="candidate-list">{shortlist.length ? shortlist.map((planet,index)=><button key={planet.id} className="candidate-row" onClick={()=>selectCandidate(planet.id)}><span className="row-rank">{String(index + 1).padStart(2,'0')}</span><div className={`tiny-orb hz-orb--${zoneTone(planet.hz)}`}/><span className="row-name">{planet.id}<small className={`hz-tag hz-tag--${zoneTone(planet.hz)}`}>{hzLabel(planet.hz)}</small></span><span className="row-score"><small>PLANET PLAUSIBILITY</small>{percent(planet.plausibility)}</span><span className="row-score"><small>PRIORITY</small>{number(planet.priority,'',3)}</span><ArrowUpRight className="row-arrow" size={20}/></button>) : <div className="empty-state">No candidates available. Choose a different predictor or adjust your filters.</div>}</div>
+        <div className="explorer-note"><Database size={17}/><span>Green = conservative habitable-zone candidate; yellow = optimistic-only; red = outside the habitable zone. These are estimated zones, not proof of life.</span></div>
       </main>}
 
       {page === 'compare' && <main className="container content-page comparison-page">
-        <div className="page-heading"><div><div className="eyebrow"><span className="eyebrow-dot"/> WORLD COMPARISON</div><h1>A new world. <span>A familiar reference.</span></h1><p>Explore what we know about a TESS candidate compared with Earth.</p></div><label className="candidate-picker"><span>SELECT CANDIDATE</span><select value={selected?.id || ''} onChange={(e)=>setSelectedId(e.target.value)}>{candidates.map((planet,index)=><option key={`${planet.id}-${index}`} value={planet.id}>{planet.id}</option>)}</select><ChevronDown size={16}/></label></div>
+        <div className="page-heading"><div><div className="eyebrow"><span className="eyebrow-dot"/> WORLD COMPARISON</div><h1>A new world. <span>A familiar reference.</span></h1><p>Explore what we know about a TESS candidate compared with Earth.</p></div><div className="compare-selectors">
+          <label className="predictor-picker"><span>SELECT PREDICTOR</span><select value={predictor} onChange={(e)=>setPredictor(e.target.value)}>{Object.entries(PREDICTORS).map(([key, item])=><option key={key} value={key}>{item.label}</option>)}</select><ChevronDown size={16}/></label>
+          <label className="predictor-picker habitability-picker"><span>HABITABILITY FILTER</span><select aria-label="Habitability filter" value={category} onChange={(e)=>{setCategory(e.target.value);setSelectedId('');}}>
+            <option value="all">All candidates</option>
+            <option value="conservative">🟢 Green · Conservative HZ</option>
+            <option value="optimistic">🟡 Yellow · Optimistic HZ</option>
+            <option value="outside">🔴 Red · Outside HZ</option>
+            <option value="unknown">⚪ Grey · Unknown</option>
+          </select><ChevronDown size={16}/></label>
+          <label className="candidate-picker"><span>SELECT CANDIDATE</span><select value={selected?.id || ''} disabled={!comparisonCandidates.length} onChange={(e)=>setSelectedId(e.target.value)}>
+            {!comparisonCandidates.length && <option value="">No matching candidates</option>}
+            {comparisonCandidates.map((planet,index)=><option key={`${planet.id}-${index}`} value={planet.id}>{planet.id}</option>)}
+          </select><ChevronDown size={16}/></label>
+          </div></div>
         <div className="worlds-stage"><div className="world-display"><div className="world-sphere world-sphere--3d"><Globe3D compact /></div><strong>Earth</strong><small>REFERENCE WORLD</small></div><div className="versus">VS</div><div className="world-display"><div className="world-sphere world-sphere--3d"><Globe3D candidate compact /></div><strong>{selected?.id}</strong><small>ARTISTIC REPRESENTATION</small></div></div>
-        <div className="prediction-line"><div><span className="overline">YOUR ML PREDICTION</span><strong>{percent(selected?.plausibility)}</strong><small>Planet plausibility</small></div><div><span className="overline">HABITABLE-ZONE STATUS</span><strong className="hz-readout">{hzLabel(selected?.hz)}</strong><small>Based on stellar radiation and temperature</small></div><div><span className="overline">OBSERVATION PRIORITY</span><strong>{number(selected?.priority,'',3)}</strong><small>Relative ranking score</small></div></div>
+        <div className="prediction-line"><div><span className="overline">YOUR ML PREDICTION</span><strong>{percent(selected?.plausibility)}</strong><small>Planet plausibility</small></div><div><span className="overline">HABITABLE-ZONE STATUS</span><strong className={`hz-readout hz-tag--${zoneTone(selected?.hz)}`}>{hzLabel(selected?.hz)}</strong><small>Based on stellar radiation and temperature</small></div><div><span className="overline">OBSERVATION PRIORITY</span><strong>{number(selected?.priority,'',3)}</strong><small>Relative ranking score</small></div></div>
         <section className="compare-details"><div className="section-heading"><h2>Measured against Earth</h2><p>Side-by-side values from the selected NASA candidate.</p></div><div className="measure-head"><span>PROPERTY</span><span>EARTH</span><span>{selected?.id}</span></div>{comparisons.map((measurement)=><div className="measure-row" key={measurement.name}><span>{measurement.name}</span><strong>{measurement.earth}</strong><div><strong>{measurement.other}</strong><small>{measurement.change}</small></div></div>)}</section>
         <p className="disclaimer"><Sparkles size={16}/> Candidate appearance is illustrative; the Earth globe uses real-world geographic mapping. HZ suitability and Earth similarity do not confirm surface water or life.</p>
       </main>}

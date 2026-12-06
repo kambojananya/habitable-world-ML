@@ -269,3 +269,30 @@
   .hero-sun-label { top: 79px; font-size: 9px; letter-spacing: 1.2px; }
 }
 @media (prefers-reduced-motion: reduce) { .hero-sun { animation: none; } }
+
+/* Mission2Planet v11 — predictor switching and habitable-zone color coding */
+.predictor-toolbar,.compare-selectors{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.predictor-picker{display:flex;align-items:center;gap:12px;border:1px solid rgba(176,193,255,.26);border-radius:14px;background:rgba(17,26,57,.9);padding:10px 14px;color:#edf0ff;position:relative}
+.predictor-picker>span{font-size:11px;letter-spacing:.1em;color:#b6c1ee;white-space:nowrap;font-weight:750}
+.predictor-picker select{appearance:none;border:0;outline:0;background:transparent;color:#fff;font:inherit;font-size:14px;font-weight:700;padding-right:23px;cursor:pointer;max-width:270px}
+.predictor-picker select option{background:#131b39;color:white}
+.predictor-picker svg{position:absolute;right:10px;pointer-events:none}
+.hz-legend{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+.hz-tag{font-weight:700;letter-spacing:.01em}
+.hz-legend .hz-tag{padding:7px 11px;border-radius:999px;font-size:12px;border:1px solid currentColor}
+.hz-tag--green{color:#62e7a0!important}.hz-tag--yellow{color:#ffd36b!important}.hz-tag--red{color:#ff777d!important}.hz-tag--gray{color:#bdc4db!important}
+.hz-orb--green{background:radial-gradient(circle at 32% 30%,#d0ffe2,#35da86 44%,#0b6c49 80%)!important;box-shadow:0 0 17px #25d58280!important}
+.hz-orb--yellow{background:radial-gradient(circle at 32% 30%,#fff4c0,#f1b62c 44%,#9a5417 80%)!important;box-shadow:0 0 17px #ffca3b80!important}
+.hz-orb--red{background:radial-gradient(circle at 32% 30%,#ffced0,#ed5067 44%,#7a1c39 80%)!important;box-shadow:0 0 17px #ef4d6580!important}
+.hz-orb--gray{background:radial-gradient(circle at 32% 30%,#dce0ed,#8b92aa 44%,#313a58 80%)!important}
+.predictor-notice{color:#d6ddff;background:#172341aa;border-left:3px solid #ffd36b;padding:12px 16px;border-radius:9px;margin:12px 0;font-size:13px}
+.predictor-error{color:#ffc4c4;margin:12px 0}
+@media(max-width:700px){.predictor-toolbar,.compare-selectors{align-items:stretch;flex-direction:column}.predictor-picker{width:100%;justify-content:space-between}.predictor-picker select{max-width:60%}}
+
+/* v12: keep all predictor / HZ / candidate controls legible and responsive */
+.comparison-page .compare-selectors{max-width:760px;justify-content:flex-end}
+.comparison-page .habitability-picker{border-color:rgba(114,235,174,.27)}
+.comparison-page .candidate-picker:has(select:disabled){opacity:.65}
+.comparison-page .candidate-picker select:disabled{cursor:not-allowed}
+@media(max-width:1000px){.comparison-page .compare-selectors{max-width:100%;justify-content:flex-start}}
+@media(max-width:700px){.comparison-page .compare-selectors .candidate-picker{width:100%;margin-top:0}.comparison-page .habitability-picker select{max-width:60%}}

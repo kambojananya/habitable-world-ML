@@ -11,7 +11,7 @@ npm run dev
 Open http://localhost:5173
 
 ## Real NASA predictions
-Place your own `scientific_hz_all_candidates.csv` at `frontend/public/data/scientific_hz_all_candidates.csv` or upload via **Explore → Load NASA CSV**. Existing sample score records are labeled as examples. Unknown candidate measurements are shown as `Not available`, never invented.
+Place your own `scientific_hz_all_candidates.csv` at `frontend/public/data/scientific_hz_all_candidates.csv` or upload via **Explore → Load Prediction CSV**. Existing sample score records are labeled as examples. Unknown candidate measurements are shown as `Not available`, never invented.
 
 ## Earth image details
 The 3D Earth tries to load a photorealistic **Blue Marble-style** globe texture from a public CDN. If the network blocks it, the bundled **real-world geographic coastline map** is used instead so the 3D view still works offline. For a photographic NASA Blue Marble surface, replace `frontend/public/images/earth-texture.jpg` with a licensed NASA Blue Marble **equirectangular** texture (2:1 aspect ratio). This texture is directly applied to the 3D sphere. `download-earth.sh` is retained from the earlier version for the original still-image asset but is not required for 3D.
@@ -48,3 +48,13 @@ particles and 3D globe functionality remain unchanged.
 - Mobile layout scales the Sun down so it doesn't cover text or navigation.
 - All v9 features remain: brighter 3D Earth, moving rocks, starfield, accessible type, Explore and Earth comparison.
 - The Sun is artistic; for exoplanets their host star is not necessarily Sun-like.
+
+
+## v11 predictor selector and color legend
+The Explore and Compare pages include Predictor 1 / 2 / 3 selectors. They auto-load the committed files from `frontend/public/data/` with no manual uploads.
+
+- Predictor 1: scientific habitable-zone scored candidate pool.
+- Predictor 2: add a full candidate-level CSV to `public/data/predictor_2.csv` when available; no observation-budget shortlist is bundled.
+- Predictor 3: Random Forest (p_rf) and scientific HZ priority for the unresolved candidate pool.
+
+Conservative HZ is green, optimistic HZ is yellow, outside HZ is red, missing/unknown HZ is gray. These colors identify modeled habitable zones, **not confirmed habitability or life**. Cross-predictor scores may be calculated differently and are not directly interchangeable.
