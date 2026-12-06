@@ -1,0 +1,4 @@
+NASA Blue Marble Earth imagery
+Source: https://www3.nasa.gov/specials/ocean-worlds/images/blue-marble.png
+Download using: bash download-earth.sh
+No image binary was included because image host was unreachable in this build environment.
