@@ -77,7 +77,7 @@ frontend; a FastAPI backend can be added later for dynamic individual inference.
   train or infer new candidates in-browser.
 - Missing candidate properties are shown as 'Not available'.
 - Avoid treating a high priority score as evidence of life.
-
+- The p_cnn appears empty an almost all candidates. That's because at the point of that output, the CNN did not have the entire unresolved pool to generate a probability for each instance. After downloading part of it, it was proven that this behavior was not a bug, instead it is one drawback that this solution have as it needs the data to be downloaded. Candidate-jose branch shows that after downloading a certain batch, the p_cnn appeared as intended. 
 
 ### Version 4 changes
 Removed About page, preview-status text, homepage metrics strip, and bottom exposition. Rebranded the site to Mission2Planet; retained Explore, Compare with Earth, and NASA data loading.
